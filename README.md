@@ -1,16 +1,36 @@
 # Calorie counter
 
-A calorie and macro tracker that runs as a Claude artifact. Tell it what you ate, or show it a photo or a nutrition label, and Claude fills in the calories, protein, fat and carbs.
+A calorie and macro tracker that comes in two versions:
 
-## What you need
+| | Website | Claude artifact |
+|---|---|---|
+| **Needs** | Any phone or computer browser | A paid Claude plan |
+| **Adding food** | Food search, barcode scanning, or typing numbers | Describe it, or photograph the meal or nutrition label |
+| **Meal ideas, written weekly review, goal chat** | No | Yes |
+| **Where your log is kept** | Only on your device | In your Claude account |
+
+Both have goals, saved meals, graphs and everything else listed under [What it does](#what-it-does).
+
+## Use the website
+
+Open **https://gomdeezy.github.io/calorie-counter/** on your phone and add it to your home screen:
+
+- **iPhone or iPad:** open it in Safari, tap Share, then **Add to Home Screen**. Do this before you start logging, then always open it from the home screen. The home screen app and Safari keep separate logs.
+- **Android:** open it in Chrome, tap the menu, then **Add to Home screen** or **Install app**.
+
+There is no account. Clearing your browser's data or losing the device erases your log, so use **Save a backup** at the bottom of the Goal tab now and then. Updates arrive by themselves.
+
+## Use it in Claude
+
+### What you need
 
 - **A paid Claude plan** (Pro, Max, Ultra, Team or Enterprise). Free accounts [can't store data in an artifact](https://support.claude.com/en/articles/17153992-what-are-artifacts-and-how-do-i-use-them), so your log wouldn't save.
 - **No API key.** Estimates use the Claude account you're signed in with and count toward its usage.
 - **Claude Code is optional.** See the two ways to set it up below.
 
-## Set up your own copy
+### Set up your own copy
 
-Opening `index.html` directly, or hosting it somewhere like GitHub Pages, shows the page but can't save anything or make estimates. It has to be published as an artifact in your own Claude account.
+The Claude version has to be published as an artifact in your own Claude account.
 
 Paste the message below into one of these:
 
@@ -25,7 +45,7 @@ Then open the artifact and set a goal. If a red message says your log isn't avai
 
 To use it on your phone, open the artifact's link in your phone's browser, signed in to the same Claude account. Use the browser rather than the Claude app, because Claude's help center lists artifact storage only for the web and desktop.
 
-## Get updates
+### Get updates
 
 ```
 Get the latest index.html from https://github.com/Gomdeezy/calorie-counter and update my existing "Calorie counter" artifact with it. Keep the same artifact and its capabilities, and don't create a new one.
@@ -35,17 +55,20 @@ Update the existing artifact instead of making a new one. Your log belongs to th
 
 ## What it does
 
-- **Food:** text and photo estimates, nutrition label scanning, manual entry, saved meals, copy and paste to another date and time, and an hourly timeline
+- **Food:** manual entry, saved meals, copy and paste to another date and time, and an hourly timeline
 - **Goals:** lose, maintain or gain, by pace or by goal date, with balanced, high-carb, low-carb, keto or custom macros
 - **Calorie burn:** starts from a formula, then learns from your food log and weigh-ins and suggests target changes
 - **Tracking:** weight trend, calorie burn history, water, workouts, fasting days, logging streaks and optional period tracking
-- **Planning:** a weekly calorie budget, a weekly review, and ideas for what to eat with what's left today
+- **Planning:** a weekly calorie budget and a weekly summary with charts
 
 Weights are in pounds, water is in ounces and times use a 24-hour clock.
 
 ## Your data
 
-Your log is saved with your own artifact, not in this repository. When you ask for an estimate, a review, meal ideas or goal advice, the details needed for it are sent to Claude.
+Nobody else's copy can see your log, and none of it is stored in this repository.
+
+- **Website:** your log stays on your device. Food searches and barcode numbers are sent to [Open Food Facts](https://world.openfoodfacts.org), a public database that anyone can edit, used under the [Open Database License](https://opendatacommons.org/licenses/odbl/1-0/). Check its numbers against the package. Fonts load from Google and the barcode reader from jsDelivr.
+- **Claude:** your log is saved with your artifact. When you ask for an estimate, a review, meal ideas or goal advice, the details needed for it are sent to Claude.
 
 ## Health note
 

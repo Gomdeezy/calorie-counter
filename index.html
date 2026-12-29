@@ -12,7 +12,9 @@
 --go:#ffd02e;--onGo:#141414;--red:#ff7a7a;--redwash:#3d1a1a;
 --cal:#ffd02e;--p:#4d8fe8;--c:#c9801f;--f:#1f9a8c}
 *{box-sizing:border-box;min-width:0}
-[hidden]{display:none!important}
+[hidden],.web .ai,body:not(.web) .webonly{display:none!important}
+dialog{border:0;border-radius:12px;background:var(--card);color:var(--ink);padding:16px;width:min(480px,calc(100vw - 24px))}dialog::backdrop{background:#000c}
+#cam{width:100%;aspect-ratio:4/3;object-fit:cover;background:#000;border-radius:8px;display:block}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Libre Franklin",Helvetica,Arial,sans-serif;overflow-x:clip}
 h1,h2,h3,p{margin:0}h1{font-size:32px;font-weight:900;line-height:1.05;letter-spacing:-.02em}
 h2{font-size:24px;font-weight:900;line-height:1.15;letter-spacing:-.01em}h3{font-size:17px;font-weight:700}
@@ -116,12 +118,17 @@ label{font-weight:600;font-size:15px}label>input,label>select,label>textarea{mar
       <div class="gap">
         <section class="stack">
           <h2 id="logtitle">What did you eat?</h2>
-          <textarea id="food" aria-labelledby="logtitle" placeholder="Two eggs, toast with butter, black coffee"></textarea>
+          <textarea class="ai" id="food" aria-labelledby="logtitle" placeholder="Two eggs, toast with butter, black coffee"></textarea>
+          <form class="webonly stack" id="search">
+            <input id="searchbox" type="search" enterkeyhint="search" autocomplete="off" aria-label="Search packaged foods" placeholder="Search a brand or food">
+            <div class="row"><button class="go" id="searchgo">Search foods</button><button type="button" id="scango">Scan a barcode</button></div>
+          </form>
+          <div class="webonly" id="found" aria-live="polite"></div>
           <div class="row thumbs" id="thumbs"></div>
           <div class="row">
-            <button class="go" id="est">Estimate it</button>
-            <button id="photo">Add a photo</button><input type="file" id="photofile" accept="image/*" multiple hidden>
-            <button id="label">Scan a nutrition label</button><input type="file" id="labelfile" accept="image/*" multiple hidden>
+            <button class="go ai" id="est">Estimate it</button>
+            <button class="ai" id="photo">Add a photo</button><input type="file" id="photofile" accept="image/*" multiple hidden>
+            <button class="ai" id="label">Scan a nutrition label</button><input type="file" id="labelfile" accept="image/*" multiple hidden>
             <button class="bare" id="manual">Enter numbers myself</button>
           </div>
           <div id="editor" aria-live="polite"></div>
@@ -145,7 +152,7 @@ label{font-weight:600;font-size:15px}label>input,label>select,label>textarea{mar
         </section>
         <section class="stack" id="water"></section>
         <section class="stack" id="period"></section>
-        <section class="stack">
+        <section class="stack ai">
           <h2>What should I eat with what's left today?</h2>
           <label>What's in the kitchen, or what you're craving (optional)<input id="crave" placeholder="Chicken, rice, something quick"></label>
           <div class="row"><button class="go" id="ideas">Give me ideas</button></div>
@@ -169,7 +176,7 @@ label{font-weight:600;font-size:15px}label>input,label>select,label>textarea{mar
 <section id="v-review" hidden><div class="in gap" style="padding-top:28px">
   <div class="row"><button id="rprev" aria-label="Previous week">‹</button><button id="rnext" aria-label="Next week">›</button><strong id="rwhen"></strong></div>
   <div id="rbody" class="gap"></div>
-  <section class="stack"><h2>Claude's read on the week</h2><p id="rtext" style="white-space:pre-wrap;max-width:68ch"></p><div><button class="go" id="rgo">Write my review</button></div></section>
+  <section class="stack ai"><h2>Claude's read on the week</h2><p id="rtext" style="white-space:pre-wrap;max-width:68ch"></p><div><button class="go" id="rgo">Write my review</button></div></section>
 </div></section>
 
 <section id="v-goal" hidden><div class="in gap" style="padding-top:28px">
@@ -202,22 +209,32 @@ label{font-weight:600;font-size:15px}label>input,label>select,label>textarea{mar
     </div>
     <div class="stack">
       <div class="facts" id="gfacts"></div>
-      <h2>Talk it over first</h2>
-      <p class="soft">Claude sees the draft on this page and can move the sliders. Nothing changes your real targets until you press the button below.</p>
-      <div class="chat" id="chat" aria-live="polite"></div>
-      <label>Your message<textarea id="chatbox" placeholder="Does this pace make sense for me?"></textarea></label>
-      <div class="row"><button id="chatgo">Discuss with Claude</button></div>
+      <h2 class="ai">Talk it over first</h2>
+      <p class="soft ai">Claude sees the draft on this page and can move the sliders. Nothing changes your real targets until you press the button below.</p>
+      <div class="chat ai" id="chat" aria-live="polite"></div>
+      <label class="ai">Your message<textarea id="chatbox" placeholder="Does this pace make sense for me?"></textarea></label>
+      <div class="row ai"><button id="chatgo">Discuss with Claude</button></div>
       <p id="gproblem" class="soft"></p>
       <div><button class="go" id="gstart">Start this goal</button></div>
     </div>
   </div>
+  <section class="stack webonly"><h2>Back up your log</h2>
+    <p style="max-width:68ch">Your log is saved only on this device. Clearing the browser's data or losing the device erases it, so save a backup now and then. Restoring adds the backup to what is already here.</p>
+    <p class="soft" id="backupwhen"></p>
+    <div class="row"><button id="backup">Save a backup</button><button id="restore">Restore from a backup</button><input type="file" id="restorefile" accept=".json,application/json" hidden></div>
+  </section>
 </div></section>
 </main>
+<dialog id="scan" aria-labelledby="scantitle"><div class="stack"><h2 id="scantitle">Scan a barcode</h2><video id="cam" muted playsinline></video><p id="scanmsg" aria-live="polite"></p>
+<form id="codeform" class="stack"><label>Or type the number under the bars<input id="code" inputmode="numeric" autocomplete="off" maxlength="14" placeholder="012345678905"></label><div class="row"><button class="go">Look it up</button><button type="button" class="bare" id="scanclose">Cancel</button></div></form></div></dialog>
 <div id="toast" role="status" hidden></div>
 
 <script>
 {
 const $=id=>document.getElementById(id);
+/* On its own website there is no Claude: the log is kept on the device and food search replaces the estimates. */
+const WEB=!window.claude?.use&&/(\.github\.io|^localhost|^127\.0\.0\.1)$/.test(location.hostname);
+document.body.classList.toggle('web',WEB);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const n0=x=>Math.round(+x||0).toLocaleString('en-US'),n1=x=>(+x||0).toFixed(1);
 const num=(x,max=20000)=>Math.min(max,Math.max(0,Number.isFinite(+x)?+x:0));
@@ -339,12 +356,30 @@ function watch(name,put){
   col(name).onSnapshot(s=>{put(s.docs.map(d=>({...d.data(),id:d.id})),s);queueRender()},()=>{status='lost';queueRender()});
 }
 const watchMonth=m=>store&&watch('food-'+m,docs=>{food[m]=docs.sort((a,b)=>a.ts-b.ts)});
+/* The website's own store: the same calls as the artifact database, kept in IndexedDB on this device */
+async function deviceStore(){
+  const idb=await new Promise((ok,no)=>{const q=indexedDB.open('calorie-counter',1);q.onupgradeneeded=()=>q.result.createObjectStore('docs');q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)});
+  const all=new Map(),subs=[],bus='BroadcastChannel'in window?new BroadcastChannel('calorie-counter'):null;
+  const load=()=>new Promise((ok,no)=>{const o=idb.transaction('docs').objectStore('docs'),k=o.getAllKeys(),v=o.getAll();v.onsuccess=()=>{all.clear();k.result.forEach((x,i)=>all.set(x,v.result[i]));ok()};v.onerror=()=>no(v.error)});
+  const snap=list=>({docs:[...all].filter(([k])=>k.startsWith(list+'/')).map(([k,v])=>({id:k.slice(list.length+1),data:()=>v})),metadata:{fromCache:false}});
+  const tell=list=>subs.forEach(x=>{if(!list||x.list===list)x.fn(snap(x.list))});
+  const save=recs=>new Promise((ok,no)=>{const t=idb.transaction('docs','readwrite'),o=t.objectStore('docs');for(const[k,v]of recs)v===null?o.delete(k):o.put(v,k);
+    t.oncomplete=()=>{for(const[k,v]of recs)v===null?all.delete(k):all.set(k,v);new Set(recs.map(([k])=>k.split('/')[0])).forEach(tell);bus?.postMessage(1);ok()};
+    t.onerror=t.onabort=()=>no({code:t.error?.name==='QuotaExceededError'?'quota_exceeded':'device'})});
+  if(bus)bus.onmessage=()=>load().then(()=>tell());
+  await load();
+  return{all,save,collection:path=>{const list=path.split('/').pop();return{doc:id=>({set:d=>save([[list+'/'+id,JSON.parse(JSON.stringify(d))]]),delete:()=>save([[list+'/'+id,null]])}),onSnapshot:fn=>{subs.push({list,fn});queueMicrotask(()=>fn(snap(list)))}}}};
+}
 async function connect(){
   const slow=setTimeout(()=>{if(!ready){status='slow';render()}},10000);
-  const c=window.claude;if(!c?.use){status='none';clearTimeout(slow);return render()}
-  c.use('sample').then(s=>{sample=s;render()}).catch(()=>{});
-  const[db,user]=await Promise.all([c.use('db'),c.use('user')]).catch(()=>[]);
-  uid=await user?.id?.();
+  const c=window.claude;if(!WEB&&!c?.use){status='none';clearTimeout(slow);return render()}
+  let db;
+  if(WEB){db=await deviceStore().catch(()=>null);uid='me';navigator.storage?.persist?.().catch(()=>{})}
+  else{
+    c.use('sample').then(s=>{sample=s;render()}).catch(()=>{});
+    const[d,user]=await Promise.all([c.use('db'),c.use('user')]).catch(()=>[]);
+    db=d;uid=await user?.id?.();
+  }
   if(!db||!uid){status='none';clearTimeout(slow);return render()}
   store=db;
   for(const k in D)watch(k,(docs,s)=>{
@@ -373,8 +408,9 @@ function render(){
   renderAlerts();({today:renderToday,weight:renderWeight,review:renderReview,goal:renderGoal})[S.view]();
 }
 function renderAlerts(){
-  const h=[],msg={loading:'Loading your log…',slow:'Still connecting to your saved log. Anything you see may be out of date.',none:'Your log is not available in this view, so nothing you enter will be saved. Open this page on claude.ai while signed in.',lost:'The connection to your log was lost. Reopen the page before adding more.'}[status];
+  const h=[],msg={loading:'Loading your log…',slow:'Still connecting to your saved log. Anything you see may be out of date.',none:WEB?'This browser is not letting the app save anything, so what you enter will be lost. Turn off private browsing and reopen the page.':'Your log is not available in this view, so nothing you enter will be saved. Open this page on claude.ai while signed in.',lost:'The connection to your log was lost. Reopen the page before adding more.'}[status];
   if(msg)h.push(`<div class="note${status==='loading'?'':' red'}">${msg}</div>`);
+  if(WEB&&ready)h.push(...webNotes());
   if(ready){
     if(!D.goals.length&&S.view!=='goal')h.push(`<div class="note"><h3>Start by setting a goal</h3><p>You can log food now, but targets, the weekly budget and learned burn need a goal.</p><div>${act('goto-goal','Set my goal','go')}</div></div>`);
     const cg=goalNow();if(cg&&cg.dir!=='keep'&&!sane(cg.targetLb,cg.startLb))h.push(`<div class="note red"><h3>Your goal weight is saved as ${n1(cg.targetLb)} lb</h3><p>That makes your protein and carb targets wrong. Enter the body weight you want to reach and start the goal again.</p>${S.view==='goal'?'':`<div>${act('goto-goal','Fix my goal','go')}</div>`}</div>`);
@@ -383,7 +419,7 @@ function renderAlerts(){
     const s=suggestion();
     if(s?.type==='reached')h.push(`<div class="note"><h3>Your trend weight has reached your goal</h3><p>Pick what comes next: hold here, or set a new target.</p><div>${act('goto-goal','Choose the next goal','go')}</div></div>`);
     if(s?.type==='adjust'){const real=s.L.perWeek,plan=s.g.pace;
-      h.push(`<div class="note${s.low?' red':''}"><h3>Change your target from ${n0(s.g.kcal)} to ${n0(s.kcal)} calories?</h3><p>Your plan was ${paceWords(plan)}. Your weigh-ins show ${paceWords(real)}, which points to a real burn near ${n0(s.L.burn)} calories a day.${s.P.need?` Reaching ${n1(s.g.targetLb)} lb by ${longDate(s.g.by)} now takes ${n1(s.P.need)} lb a week.${s.P.late?' That is faster than the usual limit, so this target stays slower and you would arrive later.':''}`:''}</p>${s.low?`<p><strong>Warning:</strong> ${n0(s.kcal)} is below the usual minimum of ${n0(floorFor(s.g.profile))} calories. A slower pace is the safer change.</p>`:''}<div class="row">${act('adj-yes',s.low?'Change it anyway':'Change it',s.low?'danger':'go')}${act('adj-talk','Talk it over')}${act('adj-no','Keep '+n0(s.g.kcal),'bare')}</div></div>`)}
+      h.push(`<div class="note${s.low?' red':''}"><h3>Change your target from ${n0(s.g.kcal)} to ${n0(s.kcal)} calories?</h3><p>Your plan was ${paceWords(plan)}. Your weigh-ins show ${paceWords(real)}, which points to a real burn near ${n0(s.L.burn)} calories a day.${s.P.need?` Reaching ${n1(s.g.targetLb)} lb by ${longDate(s.g.by)} now takes ${n1(s.P.need)} lb a week.${s.P.late?' That is faster than the usual limit, so this target stays slower and you would arrive later.':''}`:''}</p>${s.low?`<p><strong>Warning:</strong> ${n0(s.kcal)} is below the usual minimum of ${n0(floorFor(s.g.profile))} calories. A slower pace is the safer change.</p>`:''}<div class="row">${act('adj-yes',s.low?'Change it anyway':'Change it',s.low?'danger':'go')}${WEB?'':act('adj-talk','Talk it over')}${act('adj-no','Keep '+n0(s.g.kcal),'bare')}</div></div>`)}
   }
   put($('alerts'),h.join(''));
 }
@@ -490,7 +526,7 @@ function drawEditor(){
   put(el,`<div class="note">${d.saved?'<h3>Edit saved meal</h3>':''}<label>Meal name<input id="e-name" value="${esc(d.name)}"></label>${d.saved?'':`<label>Time, 24-hour<input id="e-time" inputmode="numeric" maxlength="5" autocomplete="off" value="${esc(d.time||'')}" placeholder="${d.id?'Not recorded':d.date===today()?'Now':'Optional, such as 1830'}"></label>`}
   ${d.questions?.length?`<div class="stack"><p><strong>A quick answer will tighten this estimate.</strong> Or skip it and use the middle of the range.</p>${d.questions.map((q,i)=>`<div class="stack" style="gap:8px"><span>${esc(q.q)}</span><div class="chips">${q.options.map((o,j)=>`<button data-k="ans-${i}-${j}" aria-pressed="${d.answers?.[i]===o}">${esc(o)}</button>`).join('')}</div></div>`).join('')}<div>${act('re-est','Update estimate').replace('<button','<button'+(d.questions.some((_,i)=>!d.answers?.[i])||S.busy.est?' disabled':''))}</div></div>`:''}
   <div class="items">${d.items.map((it,i)=>`<div class="item"><div class="row" style="flex-wrap:nowrap"><input id="e-n${i}" data-i="${i}" data-f="name" aria-label="Food" value="${esc(it.name)}" placeholder="Food">${act('idel-'+i,'Remove','bare')}</div>
-  ${it.per?`<div class="f2"><label>Servings eaten<input id="e-s${i}" data-i="${i}" data-s="n" type="number" inputmode="decimal" min="0" step="any" value="${+num(it.servings).toFixed(2)}"></label>${it.per.g?`<label>Or grams eaten<input id="e-g${i}" data-i="${i}" data-s="g" type="number" inputmode="decimal" min="0" step="any" value="${+(it.servings*it.per.g).toFixed(1)}"></label>`:''}</div>`:''}
+  ${it.per?`<div class="f2"><label>Servings eaten<input id="e-s${i}" data-i="${i}" data-s="n" type="number" inputmode="decimal" min="0" step="any" value="${+num(it.servings).toFixed(2)}"></label>${it.per.g?`<label>Or ${it.per.u||'grams'} eaten<input id="e-g${i}" data-i="${i}" data-s="g" type="number" inputmode="decimal" min="0" step="any" value="${+(it.servings*it.per.g).toFixed(1)}"></label>`:''}</div>`:''}
   <div class="f4">${[['kcal','Calories'],['p','Protein g'],['f','Fat g'],['c','Carbs g']].map(([f,l])=>`<label>${l}<input id="e-${f}${i}" data-i="${i}" data-f="${f}" type="number" inputmode="decimal" min="0" placeholder="0" value="${Math.round(it[f]*10)/10||''}"></label>`).join('')}</div>
   <div class="row"><span class="soft" id="e-q${i}">${esc(it.portion||'')}${it.hi>it.lo?` · likely ${n0(it.lo)}–${n0(it.hi)}, using the middle`:''}</span>${[['half','½'],['more','1½×'],['dbl','2×']].map(([k,l])=>act(`sc-${k}-${i}`,l)).join('')}</div></div>`).join('')}</div>
   <p class="soft">Calories update as you change protein, fat and carbs. Type your own number to override them.</p>
@@ -506,14 +542,14 @@ const macroCal=it=>4*it.p+9*it.f+4*it.c;
 const autoCal=(it,i)=>{it.kcal=Math.max(0,Math.round(macroCal(it)+(it.x||0)));it.lo=it.hi=0;$('e-kcal'+i).value=it.kcal||''};
 const blank=()=>({name:'',portion:'',kcal:0,p:0,c:0,f:0});
 /* Label items keep their per-serving numbers so the amount can change later */
-function applyServings(it){for(const f of['kcal','p','c','f'])it[f]=Math.round(it.per[f]*it.servings*10)/10;it.kcal=Math.round(it.kcal);const n=+num(it.servings).toFixed(2);it.portion=`${n} ${n===1?'serving':'servings'}${it.per.serving?` (${it.per.serving} each)`:''}`}
+function applyServings(it){delete it.x;for(const f of['kcal','p','c','f'])it[f]=Math.round(it.per[f]*it.servings*10)/10;it.kcal=Math.round(it.kcal);const n=+num(it.servings).toFixed(2);it.portion=`${n} ${n===1?'serving':'servings'}${it.per.serving?` (${it.per.serving} each)`:''}`}
 const LABEL=`Read the nutrition facts label in the photo. Copy the printed numbers exactly; do not estimate or correct them. Use the "per serving" column when there are several, or "per 100 g" (serving "100 g") when that is all there is. If energy is only in kJ, divide by 4.184. If two photos show the same product, use both.
 Reply with only JSON: {"readable":true,"name":"product name if visible, otherwise what the food seems to be","serving":"serving size as printed","serving_grams":0,"kcal":0,"protein_g":0,"carbs_g":0,"fat_g":0,"note":"anything that was hard to read, or empty"}
 serving_grams is null when the label gives no weight in grams. carbs_g is total carbohydrate. If there is no nutrition label or the calories cannot be read, set readable to false and say why in note.`;
 const scanLabel=blobs=>ask('label',async()=>{
   const r=await sample.json([{role:'user',content:LABEL}],{cache:false,images:blobs});
   if(!r?.readable||r.kcal==null){toast(String(r?.note||'That label could not be read. Try a closer, sharper photo.').slice(0,200));return}
-  const g=num(r.serving_grams,5000),per={kcal:num(r.kcal,5000),p:num(r.protein_g,1000),c:num(r.carbs_g,1000),f:num(r.fat_g,1000),serving:String(r.serving||'').slice(0,60),...(g?{g}:{})},name=String(r.name||'Food').slice(0,80),it={name,per,servings:1,own:true};applyServings(it);
+  const g=num(r.serving_grams,5000),per={kcal:num(r.kcal,5000),p:num(r.protein_g,1000),c:num(r.carbs_g,1000),f:num(r.fat_g,1000),serving:String(r.serving||'').slice(0,60),...(g?{g}:{})},name=String(r.name||'Food').slice(0,80),it={name,per,servings:1};applyServings(it);
   const off=Math.abs(macroCal(per)-per.kcal)>Math.max(40,per.kcal*.3);
   openDraft({date:logDate(),name,items:[it],note:['Check these against the label, then set how much you ate.',off?'The calories and macros do not add up, so one may have been misread.':'',String(r.note||'').slice(0,200)].filter(Boolean).join(' ')});
 });
@@ -704,6 +740,100 @@ Reply with only JSON: {"reply":"what you say","draft":null} or, only when you an
   render();$('chat').scrollTop=1e6;
 });
 
+/* ---- website only: food search, barcodes, backup, install ---- */
+let found=null,scanner=null,scanRun=0;
+const FIELDS_OFF='code,product_name,brands,serving_size,serving_quantity,serving_quantity_unit,nutriments';
+const netWhy=e=>!navigator.onLine?'You are offline. You can still enter numbers yourself.':e?.message==='429'?'The food database is busy. Wait a minute and try again.':'The food database did not answer. Try again, or enter numbers yourself.';
+const getJson=async(url,missing)=>{const c=new AbortController(),t=setTimeout(()=>c.abort(),12000);try{const r=await fetch(url,{signal:c.signal,credentials:'omit'});if(missing&&r.status===404)return null;if(!r.ok)throw Error(String(r.status));return await r.json()}finally{clearTimeout(t)}};
+/* Turns an Open Food Facts product into a meal item with per-serving numbers, or null when it lists no calories */
+function offItem(p){
+  const n=p?.nutriments||{},k=n['energy-kcal_100g']??(n['energy-kj_100g']??n.energy_100g)/4.184;if(!p||!Number.isFinite(+k))return null;
+  const q=+p.serving_quantity,ok=q>0&&q<2000,g=ok?q:100,x=(v,max)=>Math.round(num(v,max)*g)/100,ml=p.serving_quantity_unit==='ml';
+  const brand=[p.brands].flat().join(',').split(',')[0].replace(/^[a-z]{2}:/,'').trim(),name=String(p.product_name||brand||'Food').trim();
+  const per={kcal:x(k,900),p:x(n.proteins_100g,100),c:x(n.carbohydrates_100g,100),f:x(n.fat_100g,100),serving:ok?String(p.serving_size||g+(ml?' ml':' g')).slice(0,60):'100 g',g,...(ml?{u:'ml'}:{})};
+  const it={name:(brand&&!name.toLowerCase().includes(brand.toLowerCase())?name+', '+brand:name).slice(0,80),per,servings:1};applyServings(it);return it;
+}
+function addFood(it){ // joins the meal being entered, or starts one
+  const d=S.draft,note='From Open Food Facts, which anyone can edit, so check the numbers against the package. To add another food to this meal, search or scan again.';
+  if(d&&!d.saved){d.items=d.items.filter(i=>i.name.trim()||i.kcal);d.items.push(it);d.note=note;drawEditor()}
+  else openDraft({date:logDate(),name:'',items:[it],note});
+  found=null;drawFound();$('searchbox').value='';$('editor').scrollIntoView({block:'start'});
+}
+const drawFound=()=>put($('found'),!found?'':found.msg?`<p>${esc(found.msg)}</p>`:`<div class="list">${found.list.map((i,n)=>`<div><div class="t"><strong>${esc(i.name)}</strong><div class="soft num">${n0(i.kcal)} calories · ${n0(i.p)} g protein · ${n0(i.f)} g fat · ${n0(i.c)} g carbs<br>per ${esc(i.per.serving)}</div></div>${act('pick-'+n,'Choose')}</div>`).join('')}</div><p class="soft">Food data from <a href="https://world.openfoodfacts.org" style="color:inherit">Open Food Facts</a>, under the Open Database License.</p>`);
+async function searchFoods(){
+  const q=$('searchbox').value.normalize('NFKC').replace(/[^\p{L}\p{N}%.' ]+/gu,' ').replace(/\b(AND|OR|NOT)\b/g,x=>x.toLowerCase()).trim().slice(0,80);if(!q)return $('searchbox').focus();
+  const b=$('searchgo');if(b.disabled)return;b.disabled=true;b.textContent='Searching…';
+  try{
+    const run=async x=>{const r=await getJson(`https://search.openfoodfacts.org/search?q=${encodeURIComponent(x)}&page_size=40&langs=en&fields=${FIELDS_OFF}`);const seen=new Set();return(r.hits||[]).map(offItem).filter(i=>{const k=i&&i.name.toLowerCase()+i.per.serving;return i&&(i.kcal||i.p||i.c||i.f||/water|tea|coffee|diet|zero/i.test(i.name))&&!seen.has(k)&&seen.add(k)}).slice(0,15)};
+    let list=await run(q+' countries:"en:united-states"');if(!list.length)list=await run(q);
+    found=list.length?{list}:{msg:'Nothing found. Try fewer words, or enter the numbers yourself.'};
+  }catch(e){found={msg:netWhy(e)}}finally{b.disabled=false;b.textContent='Search foods'}
+  drawFound();
+}
+/* UPC-E is a squeezed UPC-A; the database lists the full number */
+function fullCode(c){if(c.length!==8||!/^[01]/.test(c))return c;const d=c.slice(1,7),l=d[5],m=l<'3'?d.slice(0,2)+l+'0000'+d.slice(2,5):l==='3'?d.slice(0,3)+'00000'+d.slice(3,5):l==='4'?d.slice(0,4)+'00000'+d[4]:d.slice(0,5)+'0000'+l;return c[0]+m+c[7]}
+async function lookup(code){
+  $('scanmsg').textContent='Looking it up…';const run=scanRun;
+  try{
+    const tries=[...new Set([code,fullCode(code)])];let r=null;for(const c of tries){r=await getJson(`https://world.openfoodfacts.org/api/v2/product/${c}?fields=${FIELDS_OFF}`,true);if(r?.product&&r.status!==0)break;r=null}
+    if(run!==scanRun)return true;
+    const it=r&&offItem(r.product);if(it){closeScan();addFood(it);return true}
+    $('scanmsg').textContent=r?`${r.product.product_name||'That product'} is listed without calories. Enter the numbers from its label instead.`:`${code} is not in the food database. Enter the numbers from its label instead.`;
+  }catch(e){if(run===scanRun)$('scanmsg').textContent=netWhy(e)}
+  return false;
+}
+const loadReader=()=>window.ZXingBrowser?Promise.resolve():new Promise((ok,no)=>{const x=document.createElement('script');x.src='https://cdn.jsdelivr.net/npm/@zxing/browser@0.1.5/umd/zxing-browser.min.js';x.integrity='sha384-ylLhng89kD62+PVK1cjm4rAYg69zDlGrbbSfAE2Eb8Xqf8RoAQCMcRoUXZh7pAPC';x.crossOrigin='anonymous';x.onload=ok;x.onerror=()=>{x.remove();no(Error('reader'))};document.head.append(x)});
+async function openScan(){
+  const run=++scanRun;$('code').value='';$('cam').hidden=false;$('scanmsg').textContent='Starting the camera…';$('scan').showModal();
+  try{
+    await loadReader();if(run!==scanRun)return;
+    const reader=new ZXingBrowser.BrowserMultiFormatReader(new Map([[2,[6,7,14,15]],[3,true]]),{delayBetweenScanAttempts:120}); // EAN-8, EAN-13, UPC-A, UPC-E
+    let busy=false,last='';
+    const ctl=await reader.decodeFromConstraints({video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720}}},$('cam'),async res=>{if(!res||busy||run!==scanRun)return;const c=res.getText();if(c===last)return;busy=true;last=c;await lookup(c);busy=false});
+    if(run!==scanRun)return ctl.stop();scanner=ctl;$('scanmsg').textContent='Hold the barcode flat in front of the camera.';
+  }catch(e){if(run!==scanRun)return;$('cam').hidden=true;$('scanmsg').textContent=e?.name==='NotAllowedError'?'The camera is blocked for this app. Allow it in your browser settings, or type the number below.':e?.message==='reader'?netWhy(e).replace('You can still enter numbers yourself.','Type the number below once you are back online.').replace('The food database','The barcode reader'):'No camera is available here. Type the number below.'}
+}
+function closeScan(){scanRun++;scanner?.stop();scanner=null;if($('scan').open)$('scan').close()}
+/* Backup files are checked before anything is stored: known lists, plain ids, and free text only where the app expects it */
+const LISTS=/^(goals|weights|days|usual|reviews|meta|food-\d{4}-\d{2})$/,TEXT=['name','portion','serving','notes','text'];
+const clean=(v,k)=>v===null||typeof v==='boolean'||typeof v==='number'&&Number.isFinite(v)||typeof v==='string'&&(TEXT.includes(k)?v.length<5000:/^[\w.:-]{0,60}$/.test(v))||typeof v==='object'&&(Array.isArray(v)?v.every(x=>x&&typeof x==='object'&&clean(x)):Object.entries(v).every(([a,b])=>/^\w{1,30}$/.test(a)&&clean(b,a)));
+function readBackup(text){
+  const b=JSON.parse(text),recs=[];if(b?.app!=='calorie-counter'||typeof b.records!=='object')throw 0;
+  for(const[key,v]of Object.entries(b.records)){const[list,id,x]=key.split('/');if(x!==undefined||!LISTS.test(list)||!/^[\w.:-]{1,80}$/.test(id||'')||!v||typeof v!=='object'||Array.isArray(v)||!clean(v))throw 0;
+    if((list==='usual'||list.startsWith('food-'))&&!Array.isArray(v.items)||list==='goals'&&typeof v.profile!=='object'||list.startsWith('food-')&&!/^\d{4}-\d{2}-\d{2}$/.test(v.date))throw 0;recs.push([key,v])}
+  return recs;
+}
+async function saveBackup(){
+  if(!store)return;const day=today(),name=`calorie-counter-backup-${day}.json`,file=new File([JSON.stringify({app:'calorie-counter',version:1,saved:day,records:Object.fromEntries(store.all)})],name,{type:'application/json'});
+  try{
+    if(matchMedia('(pointer:coarse)').matches&&navigator.canShare?.({files:[file]}))await navigator.share({files:[file]});
+    else{const a=Object.assign(document.createElement('a'),{href:URL.createObjectURL(file),download:name});document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000)}
+  }catch(e){if(e?.name!=='AbortError')toast('The backup could not be saved. Try again.');return}
+  await write('meta','backup',{at:day});toast('Backup created. Keep the file somewhere off this device.');
+}
+async function restoreBackup(file){
+  let recs;try{recs=readBackup(await file.text())}catch{return toast('That file is not a backup from this app.')}
+  try{await store.save(recs);filled=touched=false;fillGoal();render();toast(`Restored ${n0(recs.length)} records.`)}catch{toast('The backup could not be restored. This device may be out of space.')}
+}
+const installed=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+const isApple=/iPhone|iPad|iPod/.test(navigator.userAgent)||/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1;
+function webNotes(){
+  const h=[],m=id=>D.meta.find(x=>x.id===id);
+  if(!installed()&&matchMedia('(pointer:coarse)').matches&&!m('noinstall'))h.push(`<div class="note"><h3>Add this to your home screen${isApple?' first':''}</h3><p>${isApple?'In Safari, tap Share, then Add to Home Screen, and open it from there. The home screen app keeps its own log, so anything you enter here will not carry over unless you back it up and restore it.':'Open your browser menu, then tap Add to Home screen or Install app. It then opens like any other app.'}</p><div>${act('noinstall','Not now','bare')}</div></div>`);
+  const b=m('backup')?.at||D.goals[0]?.from;$('backupwhen').textContent=m('backup')?'Last backup: '+longDate(m('backup').at)+'.':'No backup yet.';
+  if(b&&diff(b,today())>30&&S.view!=='goal')h.push(`<div class="note"><h3>Back up your log</h3><p>${m('backup')?`Your last backup was ${diff(b,today())} days ago.`:'You have not made a backup yet.'} Your log exists only on this device.</p><div>${act('backup-now','Save a backup','go')}</div></div>`);
+  return h;
+}
+if(WEB){
+  $('search').onsubmit=e=>{e.preventDefault();searchFoods()};$('scango').onclick=openScan;$('scanclose').onclick=closeScan;$('scan').addEventListener('close',closeScan);
+  $('codeform').onsubmit=e=>{e.preventDefault();const c=$('code').value.replace(/\D/g,'');if(c.length<8){$('scanmsg').textContent='Enter all the digits, usually 12 or 13.';return}lookup(c)};
+  $('backup').onclick=saveBackup;$('restore').onclick=()=>$('restorefile').click();$('restorefile').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)restoreBackup(f)};
+  document.addEventListener('visibilitychange',()=>{if(document.hidden&&$('scan').open)closeScan()});
+  for(const[rel,href]of[['manifest','manifest.webmanifest'],['apple-touch-icon','icon-180.png'],['icon','icon-192.png']])document.head.append(Object.assign(document.createElement('link'),{rel,href}));
+  for(const[name,content]of[['theme-color','#1f1f1f'],['apple-mobile-web-app-title','Calories'],['apple-mobile-web-app-capable','yes']])document.head.append(Object.assign(document.createElement('meta'),{name,content}));
+  navigator.serviceWorker?.register('sw.js').catch(()=>{});
+}
+
 /* ---- actions ---- */
 const find=id=>Object.values(food).flat().find(e=>e.id===id);
 function addWater(n){const d=logDate(),r=dayRec(d);saveDay(d,{oz:Math.max(0,num(r.oz)+n)})}
@@ -712,6 +842,7 @@ const go=v=>{location.hash=v;scrollTo(0,0)};
 const moveWeek=n=>{const w=add(S.wk,7*n);if(w>today())return;S.wk=w;S.sel=null;S.wo=false;render()};
 document.addEventListener('click',e=>{
   const b=e.target.closest('button[data-k]');if(!b||b.disabled)return;const k=b.dataset.k,rest=p=>k.slice(p.length),d=S.draft;
+  if(k.startsWith('pick-'))addFood(found.list[+rest('pick-')]);else if(k==='backup-now')saveBackup();else if(k==='noinstall')write('meta','noinstall',{at:today()});
   if(k==='goto-goal')go('goal');else if(k==='goto-weight')go('weight');
   else if(k==='wk-prev')moveWeek(-1);else if(k==='wk-next')moveWeek(1);
   else if(k.startsWith('day-')){const x=rest('day-');S.sel=S.sel===x?null:x;S.wo=false;render()}
