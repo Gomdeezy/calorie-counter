@@ -5,8 +5,8 @@ A calorie and macro tracker that comes in two versions:
 | | Website | Claude artifact |
 |---|---|---|
 | **Needs** | Any phone or computer browser | A paid Claude plan |
-| **Adding food** | Food search, barcode scanning, or typing numbers | Describe it, or photograph the meal or nutrition label |
-| **Meal ideas, written weekly review, goal chat** | No | Yes |
+| **Adding food** | Food search, barcode scanning, or typing numbers. With an [access code](#ai-features-on-the-website), also descriptions and photos | Describe it, or photograph the meal or nutrition label |
+| **Meal ideas, written weekly review, goal chat** | With an access code | Yes |
 | **Where your log is kept** | Only on your device | In your Claude account |
 
 Both have goals, saved meals, graphs and everything else listed under [What it does](#what-it-does).
@@ -19,6 +19,21 @@ Open **https://gomdeezy.github.io/calorie-counter/** on your phone and add it to
 - **Android:** open it in Chrome, tap the menu, then **Add to Home screen** or **Install app**.
 
 There is no account. Clearing your browser's data or losing the device erases your log, so use **Save a backup** at the bottom of the Goal tab now and then. Updates arrive by themselves.
+
+### AI features on the website
+
+The website's AI features need an access code from the person who runs its server, because they pay for each request. Enter the code under **AI estimates** at the bottom of the Goal tab. Everything else works without one.
+
+To run your own copy with AI:
+
+1. Fork this repository and turn on GitHub Pages.
+2. In `server/wrangler.jsonc`, set `ALLOWED_ORIGIN` to your site's address, such as `https://yourname.github.io`.
+3. In the `server` folder, run `npx wrangler@4 login`, then `npx wrangler@4 deploy`. This needs a Cloudflare account; the free plan is enough.
+4. Run `npx wrangler@4 secret put ANTHROPIC_API_KEY` and paste a [Claude API key](https://platform.claude.com/docs/en/get-api-key). Set a [spend limit](https://platform.claude.com/spending/spend-limits) too.
+5. Run `npx wrangler@4 secret put ACCESS_CODES` and enter one or more random codes of at least 12 letters and numbers, separated by commas.
+6. Set `AI_URL` in `index.html` to the address Wrangler printed.
+
+Each code gets 30 requests a day, which you can change with `DAILY_LIMIT`. The server keeps only that count, not what people send.
 
 ## Use it in Claude
 
@@ -68,6 +83,7 @@ Weights are in pounds, water is in ounces and times use a 24-hour clock.
 Nobody else's copy can see your log, and none of it is stored in this repository.
 
 - **Website:** your log stays on your device. Food searches and barcode numbers are sent to [Open Food Facts](https://world.openfoodfacts.org), a public database that anyone can edit, used under the [Open Database License](https://opendatacommons.org/licenses/odbl/1-0/). Check its numbers against the package. Fonts load from Google and the barcode reader from jsDelivr.
+- **Website with an access code:** your log still stays on your device. When you ask for an estimate, a review, meal ideas or goal advice, the details needed for it go through the code owner's server to Claude. That server doesn't store them.
 - **Claude:** your log is saved with your artifact. When you ask for an estimate, a review, meal ideas or goal advice, the details needed for it are sent to Claude.
 
 ## Health note

@@ -1,0 +1,16 @@
+{
+  "name": "calorie-ai",
+  "main": "worker.js",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  // Keep no logs, so nothing about requests is stored.
+  "observability": { "enabled": false },
+  "vars": {
+    "ALLOWED_ORIGIN": "https://gomdeezy.github.io",
+    "MODEL": "claude-sonnet-5-6",
+    // Claude requests each access code can make per day
+    "DAILY_LIMIT": "30"
+  },
+  "durable_objects": { "bindings": [{ "name": "COUNTER", "class_name": "Counter" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Counter"] }]
+}

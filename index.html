@@ -12,7 +12,7 @@
 --go:#ffd02e;--onGo:#141414;--red:#ff7a7a;--redwash:#3d1a1a;
 --cal:#ffd02e;--p:#4d8fe8;--c:#c9801f;--f:#1f9a8c}
 *{box-sizing:border-box;min-width:0}
-[hidden],.web .ai,body:not(.web) .webonly{display:none!important}
+[hidden],.web:not(.aion) .ai,body:not(.web) .webonly{display:none!important}
 dialog{border:0;border-radius:12px;background:var(--card);color:var(--ink);padding:16px;width:min(480px,calc(100vw - 24px))}dialog::backdrop{background:#000c}
 #cam{width:100%;aspect-ratio:4/3;object-fit:cover;background:#000;border-radius:8px;display:block}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Libre Franklin",Helvetica,Arial,sans-serif;overflow-x:clip}
@@ -130,6 +130,7 @@ label{font-weight:600;font-size:15px}label>input,label>select,label>textarea{mar
             <button class="ai" id="photo">Add a photo</button><input type="file" id="photofile" accept="image/*" multiple hidden>
             <button class="ai" id="label">Scan a nutrition label</button><input type="file" id="labelfile" accept="image/*" multiple hidden>
             <button class="bare" id="manual">Enter numbers myself</button>
+            <button class="bare" id="aiopen" hidden>Turn on AI estimates</button>
           </div>
           <div id="editor" aria-live="polite"></div>
         </section>
@@ -218,6 +219,11 @@ label{font-weight:600;font-size:15px}label>input,label>select,label>textarea{mar
       <div><button class="go" id="gstart">Start this goal</button></div>
     </div>
   </div>
+  <section class="stack" id="aibox" hidden><h2>AI estimates</h2>
+    <p id="aiabout" style="max-width:68ch"></p>
+    <form class="stack" id="aiform"><label>Access code<input id="aicode" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="40" placeholder="ABCD-EFGH-JKLM-NPQR"></label><p id="aimsg" role="status" hidden></p><div><button class="go" id="aigo">Turn on</button></div></form>
+    <div><button id="aioff" hidden>Turn off on this device</button></div>
+  </section>
   <section class="stack webonly"><h2>Back up your log</h2>
     <p style="max-width:68ch">Your log is saved only on this device. Clearing the browser's data or losing the device erases it, so save a backup now and then. Restoring adds the backup to what is already here.</p>
     <p class="soft" id="backupwhen"></p>
@@ -232,7 +238,9 @@ label{font-weight:600;font-size:15px}label>input,label>select,label>textarea{mar
 <script>
 {
 const $=id=>document.getElementById(id);
-/* On its own website there is no Claude: the log is kept on the device and food search replaces the estimates. */
+/* On its own website the log is kept on the device and food search is offered. Claude works there only with an access code,
+   through the server in server/worker.js. AI_URL is that server's address; leave it empty to hide the option. */
+const AI_URL='https://calorie-ai.calorie-helper.workers.dev';
 const WEB=!window.claude?.use&&/(\.github\.io|^localhost|^127\.0\.0\.1)$/.test(location.hostname);
 document.body.classList.toggle('web',WEB);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -558,7 +566,7 @@ const RULES=`You estimate nutrition for a food diary. The user describes a meal,
 Reply with only JSON:
 {"name":"short meal name","items":[{"name":"food","portion":"assumed amount","kcal_low":0,"kcal_high":0,"protein_g":0,"carbs_g":0,"fat_g":0}],"questions":[{"q":"short question","options":["2 to 4 short choices"]}],"note":"one short sentence on the biggest assumption, or empty"}
 Rules: one entry per distinct food, including cooking oil, sauces and drinks. kcal_low and kcal_high are the honest range; macros are for the middle of it and should add up to it (4/4/9 per gram, alcohol aside). Ask at most 2 questions, and only when the answer would move the meal total by more than about 15%, such as portion size or oil and dressing. Otherwise questions is []. Still fill in items with your best estimate when you ask. If there is no food in the input, return items as [] and say why in note.`;
-const why=e=>({not_granted:'Claude was not allowed for this page, so estimates are off. You can still enter numbers yourself.',rate_limited:'Claude is at its usage limit right now. Try again later, or enter numbers yourself.',refused:'Claude could not help with that one. Try wording it differently.',image_rejected:'That photo could not be read. Try a different one.',images_unavailable:'Photos are not available in this view. Describe the meal instead.',session_expired:'Sign in to Claude again, then retry.',invalid_json:'The answer came back garbled. Try again.'}[e?.code]||'Claude did not answer. Try again in a moment.');
+const why=e=>({not_granted:'Claude was not allowed for this page, so estimates are off. You can still enter numbers yourself.',rate_limited:'Claude is at its usage limit right now. Try again later, or enter numbers yourself.',refused:'Claude could not help with that one. Try wording it differently.',image_rejected:'That photo could not be read. Try a different one.',images_unavailable:'Photos are not available in this view. Describe the meal instead.',bad_code:'Your access code is not working. Check it at the bottom of the Goal tab.',daily_limit:'You have used all of today\'s AI requests. You can still search or enter numbers yourself.',budget:'The AI budget for this app has run out for now. You can still search or enter numbers yourself.',too_big:'Those photos are too large. Try fewer.',offline:'You are offline. You can still enter numbers yourself.',server_setup:'The AI server is not set up correctly. Let the person who gave you the code know.',session_expired:'Sign in to Claude again, then retry.',invalid_json:'The answer came back garbled. Try again.'}[e?.code]||'Claude did not answer. Try again in a moment.');
 async function ask(key,fn){ // runs one Claude request with a busy flag and plain-language errors
   if(!sample||S.busy[key])return;S.busy[key]=true;render();
   try{await fn()}catch(e){if(e?.code)toast(why(e));else{console.error(e);toast('Something went wrong. Try again.')}}finally{S.busy[key]=false;render()}
@@ -740,6 +748,36 @@ Reply with only JSON: {"reply":"what you say","draft":null} or, only when you an
   render();$('chat').scrollTop=1e6;
 });
 
+/* ---- website only: Claude through the owner's server, with an access code ---- */
+const fail=code=>Object.assign(Error(code),{code});
+const b64=blob=>new Promise((ok,no)=>{const f=new FileReader();f.onload=()=>ok(f.result.split(',')[1]);f.onerror=()=>no(fail('image_rejected'));f.readAsDataURL(blob)});
+async function aiCall(path,code,body){
+  let r,out;
+  try{r=await fetch(AI_URL+path,{method:'POST',credentials:'omit',signal:AbortSignal.timeout(100000),headers:{authorization:'Bearer '+code.replace(/[^\w-]/g,''),'content-type':'application/json'},body:JSON.stringify(body)});out=await r.json()}
+  catch{throw fail(navigator.onLine?'unavailable':'offline')}
+  if(!r.ok)throw fail(out?.code||'unavailable');return out;
+}
+function remoteClaude(code){ // same shape as claude.use('sample')
+  const list=m=>typeof m==='string'?[{role:'user',content:m}]:m;
+  const s=async(m,o={})=>aiCall('/',code,{messages:list(m),images:await Promise.all((o.images||[]).map(async b=>({type:b.type,data:await b64(b)})))});
+  s.json=async(m,o)=>{const{text}=await s(m,o);try{return JSON.parse(text.slice(text.indexOf('{'),text.lastIndexOf('}')+1))}catch{throw fail('invalid_json')}};
+  s.limits=async()=>({images:{maxCount:4}});return s;
+}
+const savedCode=()=>{try{return localStorage.getItem('calorie-ai-code')}catch{return null}};
+function setAi(code){
+  sample=code?remoteClaude(code):null;document.body.classList.toggle('aion',!!code);
+  const row=$('est').parentElement;if(code)row.after($('search'),$('found'));else $('food').after($('search'),$('found'));
+  $('aibox').hidden=false;$('aiopen').hidden=!!code;$('aiform').hidden=!!code;$('aioff').hidden=!code;
+  $('aiabout').textContent=code?'AI estimates are on. What you type or photograph for Claude, and the parts of your log it needs for ideas, reviews and goal advice, go to Claude through the server of the person who gave you the code. That server does not keep them. Your log itself stays on this device.':'If someone gave you an access code, enter it to describe or photograph meals, scan nutrition labels, and get meal ideas and weekly reviews from Claude. Anything you ask Claude about goes through their server.';
+}
+async function turnOnAi(){
+  const code=$('aicode').value.trim(),say=t=>{$('aimsg').textContent=t;$('aimsg').hidden=!t};if(!code)return say('Enter your access code.');
+  $('aigo').disabled=true;say('Checking…');
+  try{await aiCall('/check',code,{});try{localStorage.setItem('calorie-ai-code',code)}catch{}$('aicode').value='';say('');setAi(code);render();toast('AI estimates are on.')}
+  catch(e){say(e.code==='bad_code'?'That code does not match. Check each letter and number.':why(e))}
+  $('aigo').disabled=false;
+}
+
 /* ---- website only: food search, barcodes, backup, install ---- */
 let found=null,scanner=null,scanRun=0;
 const FIELDS_OFF='code,product_name,brands,serving_size,serving_quantity,serving_quantity_unit,nutriments';
@@ -823,6 +861,11 @@ function webNotes(){
   const b=m('backup')?.at||D.goals[0]?.from;$('backupwhen').textContent=m('backup')?'Last backup: '+longDate(m('backup').at)+'.':'No backup yet.';
   if(b&&diff(b,today())>30&&S.view!=='goal')h.push(`<div class="note"><h3>Back up your log</h3><p>${m('backup')?`Your last backup was ${diff(b,today())} days ago.`:'You have not made a backup yet.'} Your log exists only on this device.</p><div>${act('backup-now','Save a backup','go')}</div></div>`);
   return h;
+}
+if(WEB&&AI_URL){
+  setAi(savedCode());$('aiform').onsubmit=e=>{e.preventDefault();turnOnAi()};
+  $('aioff').onclick=()=>{try{localStorage.removeItem('calorie-ai-code')}catch{}setAi(null);render();toast('AI estimates are off on this device.')};
+  $('aiopen').onclick=()=>{location.hash='goal';setTimeout(()=>{$('aibox').scrollIntoView();$('aicode').focus()},60)};
 }
 if(WEB){
   $('search').onsubmit=e=>{e.preventDefault();searchFoods()};$('scango').onclick=openScan;$('scanclose').onclick=closeScan;$('scan').addEventListener('close',closeScan);
